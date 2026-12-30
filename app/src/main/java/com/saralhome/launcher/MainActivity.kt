@@ -151,6 +151,8 @@ class MainActivity : ComponentActivity() {
                     SettingsScreen(
                         bottomSlots = config.bottomSlots,
                         fastDials = config.fastDials,
+                        emergency = config.emergency,
+                        maxFastDials = config.maxFastDials,
                         hasCallPermission = hasCallPermission,
                         hasPhoneStatePermission = hasPhoneStatePermission,
                         hasOverlayPermission = hasOverlayPermission,
@@ -168,6 +170,14 @@ class MainActivity : ComponentActivity() {
                             prefs.saveFastDials(newList)
                             config = config.copy(fastDials = newList)
                         },
+                        onUpdateEmergency = { updated ->
+                            prefs.saveEmergency(updated)
+                            config = config.copy(emergency = updated)
+                        },
+                        onChangeMaxFastDials = { count ->
+                            prefs.setMaxFastDials(count)
+                            config = config.copy(maxFastDials = prefs.maxFastDials())
+                        },
                         onToggleAutoReturnAfterCall = { enabled ->
                             prefs.setAutoReturnAfterCallEnabled(enabled)
                             config = config.copy(autoReturnAfterCall = enabled)
@@ -181,6 +191,8 @@ class MainActivity : ComponentActivity() {
                     HomeScreen(
                         bottomSlots = config.bottomSlots,
                         fastDials = config.fastDials,
+                        emergency = config.emergency,
+                        maxFastDials = config.maxFastDials,
                         onSettingsClick = { showPinDialog = true },
                         onLaunchApp = { slot ->
                             AppHelper.launchApp(context, slot.packageName, slot.builtInIcon)
