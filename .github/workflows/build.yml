@@ -3,9 +3,13 @@ name: Build Saral Home APK
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -44,3 +48,24 @@ jobs:
           name: SaralHome-debug-apk
           path: app/build/outputs/apk/debug/SaralHome-debug.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Release (on main push or tag)
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            gh release create "$TAG" app/build/outputs/apk/debug/SaralHome-debug.apk \
+              --title "Saral Home $TAG" \
+              --notes "Automated APK build for $TAG." \
+              --latest || \
+            gh release upload "$TAG" app/build/outputs/apk/debug/SaralHome-debug.apk --clobber
+          else
+            gh release view latest >/dev/null 2>&1 && \
+              gh release upload latest app/build/outputs/apk/debug/SaralHome-debug.apk --clobber || \
+              gh release create latest app/build/outputs/apk/debug/SaralHome-debug.apk \
+                --title "Saral Home (Latest Build)" \
+                --notes "Latest automated build from main branch." \
+                --prerelease
+          fi
