@@ -15,6 +15,7 @@ A lightweight, **100% offline, ad-free** Android launcher built in **Kotlin** wi
   - Open the full searchable list of all installed apps
   - Set Saral Home as the default Home Launcher
 - **Completely offline**: Zero `INTERNET` permission, zero ads, zero analytics, zero telemetry.
+- **Built-in Voice Guide (read-aloud) + TalkBack ready**: flip the **VOICE ON / VOICE OFF** switch on the Home screen (or the Voice Guide switch in Family Settings) to make Saral Home read the clock, battery, fast dials, PIN keys and buttons aloud using the phone's offline TextToSpeech voice — no Android settings needed. Every control also carries a TalkBack label and button role, and the PIN error is announced as a live region. For whole-phone read-aloud (other apps, calls, messages), Family Settings and the setup guide include a **Phone-wide Voice (TalkBack)** shortcut that opens Android's Accessibility → TalkBack screen; Voice Guide pauses automatically while TalkBack is on. Home shows a **Make Saral Home always open** banner to set it as the default launcher so it opens every time the phone starts.
 - **One-time setup tip**: Guides family through enabling Android **Private DNS** (`dns.adguard-dns.com`) for ad blocking and **App Pinning / Screen Pinning** to prevent accidental exits.
 
 ## Permissions Used

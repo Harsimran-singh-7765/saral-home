@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +65,7 @@ import com.saralhome.launcher.util.AppHelper
 import com.saralhome.launcher.util.BatteryInfo
 import com.saralhome.launcher.util.ClockInfo
 import com.saralhome.launcher.util.ContactHelper
+import com.saralhome.launcher.util.VoiceGuide
 import com.saralhome.launcher.util.rememberBatteryInfo
 import com.saralhome.launcher.util.rememberClockInfo
 
@@ -66,13 +73,23 @@ import com.saralhome.launcher.util.rememberClockInfo
 fun HomeScreen(
     bottomSlots: List<TileSlot>,
     fastDials: List<FastDialContact>,
+    voiceGuideEnabled: Boolean,
+    isDefaultLauncher: Boolean,
     onSettingsClick: () -> Unit,
+    onToggleVoiceGuide: (Boolean) -> Unit,
+    onRequestDefaultLauncher: () -> Unit,
     onLaunchApp: (TileSlot) -> Unit,
     onCallNumber: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val clock = rememberClockInfo().value
     val battery = rememberBatteryInfo().value
     val safeSlots = remember(bottomSlots) { bottomSlots.take(2) }
+
+    // Read the Home screen aloud once whenever Voice Guide is active
+    LaunchedEffect(Unit) {
+        VoiceGuide.speak(context, buildHomeAnnouncement(clock, battery, fastDials))
+    }
 
     Column(
         modifier = Modifier
@@ -82,11 +99,11 @@ fun HomeScreen(
             .navigationBarsPadding()
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        // Subtle Settings button in top-left corner (PIN-protected)
+        // Top bar: subtle Settings button (left, PIN-protected) + one-tap Voice Guide toggle (right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Surface(
                 color = SurfaceDark,
@@ -94,7 +111,11 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onSettingsClick)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Open Family Settings, PIN required",
+                        onClick = onSettingsClick
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -102,7 +123,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = "Settings",
+                        contentDescription = null,
                         tint = TextSecondary,
                         modifier = Modifier.size(15.dp)
                     )
@@ -112,6 +133,77 @@ fun HomeScreen(
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Surface(
+                color = if (voiceGuideEnabled) AccentGreen.copy(alpha = 0.2f) else SurfaceDark,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (voiceGuideEnabled) AccentGreen else BorderSubtle),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (voiceGuideEnabled) {
+                            "Turn voice guide off"
+                        } else {
+                            "Turn voice guide on"
+                        },
+                        onClick = { onToggleVoiceGuide(!voiceGuideEnabled) }
+                    )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_volume),
+                        contentDescription = null,
+                        tint = if (voiceGuideEnabled) AccentGreen else TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = if (voiceGuideEnabled) "VOICE ON" else "VOICE OFF",
+                        color = if (voiceGuideEnabled) AccentGreen else TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        if (!isDefaultLauncher) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                color = AccentAmber.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, AccentAmber),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Set Saral Home as default Home screen",
+                        onClick = {
+                            VoiceGuide.speak(context, "Opening the default Home screen picker.")
+                            onRequestDefaultLauncher()
+                        }
+                    )
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                    Text(
+                        text = "Make Saral Home always open",
+                        color = AccentAmber,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Tap to set as default Home so this screen opens every time the phone is switched on.",
+                        color = TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
                     )
                 }
             }
@@ -183,6 +275,27 @@ fun HomeScreen(
     }
 }
 
+private fun buildHomeAnnouncement(
+    clock: ClockInfo,
+    battery: BatteryInfo,
+    fastDials: List<FastDialContact>
+): String {
+    val time = listOf(clock.timeText, clock.amPmText, clock.dateText)
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    val batteryText = if (battery.isCharging) {
+        "Battery ${battery.percent} percent, charging."
+    } else {
+        "Battery ${battery.percent} percent."
+    }
+    val dialsText = when {
+        fastDials.isEmpty() -> "No fast dials yet."
+        fastDials.size == 1 -> "1 fast dial: ${fastDials.first().name}."
+        else -> "${fastDials.size} fast dials: ${fastDials.joinToString(", ") { it.name }}."
+    }
+    return "Saral Home. $time. $batteryText $dialsText"
+}
+
 @Composable
 private fun ClockAndBatteryHeader(
     clock: ClockInfo,
@@ -195,12 +308,25 @@ private fun ClockAndBatteryHeader(
         else -> AccentGreen
     }
 
+    val clockDescription = listOf(clock.timeText, clock.amPmText, clock.dateText)
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    val batteryDescription = if (battery.isCharging) {
+        "Battery ${battery.percent} percent, charging"
+    } else {
+        "Battery ${battery.percent} percent"
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clearAndSetSemantics { contentDescription = clockDescription }
+        ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = clock.timeText,
@@ -235,7 +361,10 @@ private fun ClockAndBatteryHeader(
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = batteryDescription },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -301,6 +430,7 @@ private fun FastDialsPanel(
     onCallNumber: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Surface(
         color = Color(0xFF162133),
         shape = RoundedCornerShape(24.dp),
@@ -318,7 +448,9 @@ private fun FastDialsPanel(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(horizontal = 6.dp)
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -373,7 +505,10 @@ private fun FastDialsPanel(
                         BigFastDialRow(
                             position = index + 1,
                             contact = contact,
-                            onClick = { onCallNumber(contact.phoneNumber) },
+                            onClick = {
+                                VoiceGuide.speak(context, "Calling ${contact.name}.")
+                                onCallNumber(contact.phoneNumber)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
@@ -405,7 +540,10 @@ private fun BigFastDialRow(
         border = BorderStroke(1.5.dp, BorderSubtle),
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Fast dial $position, call ${contact.name}"
+            }
+            .clickable(role = Role.Button, onClickLabel = "Call ${contact.name}", onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -432,7 +570,7 @@ private fun BigFastDialRow(
                 if (photoBitmap != null) {
                     Image(
                         bitmap = photoBitmap,
-                        contentDescription = contact.name,
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -462,7 +600,7 @@ private fun BigFastDialRow(
 
             Icon(
                 painter = painterResource(R.drawable.ic_phone),
-                contentDescription = "Call ${contact.name}",
+                contentDescription = null,
                 tint = AccentGreen,
                 modifier = Modifier.size(30.dp)
             )
@@ -524,7 +662,11 @@ private fun AppTile(
         border = BorderStroke(2.dp, borderColor),
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Open ${slot.label}",
+                onClick = onClick
+            )
     ) {
         Column(
             modifier = Modifier
@@ -536,7 +678,7 @@ private fun AppTile(
             if (vectorRes != null) {
                 Icon(
                     painter = painterResource(vectorRes),
-                    contentDescription = slot.label,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(66.dp)
                 )
@@ -551,14 +693,14 @@ private fun AppTile(
                 ) {
                     Image(
                         bitmap = appBitmap,
-                        contentDescription = slot.label,
+                        contentDescription = null,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
             } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_apps),
-                    contentDescription = slot.label,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(66.dp)
                 )
@@ -598,6 +740,7 @@ private fun SingleContactTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val bgColor = Color(slot.colorPreset.background)
     val borderColor = Color(slot.colorPreset.border)
     val photoBitmap = remember(slot.photoPath) {
@@ -613,7 +756,14 @@ private fun SingleContactTile(
         border = BorderStroke(2.dp, borderColor),
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Call ${slot.label}",
+                onClick = {
+                    VoiceGuide.speak(context, "Calling ${slot.label}.")
+                    onClick()
+                }
+            )
     ) {
         Column(
             modifier = Modifier
@@ -633,7 +783,7 @@ private fun SingleContactTile(
                 if (photoBitmap != null) {
                     Image(
                         bitmap = photoBitmap,
-                        contentDescription = slot.label,
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )

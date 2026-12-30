@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,7 @@ import com.saralhome.launcher.ui.theme.TextPrimary
 import com.saralhome.launcher.ui.theme.TextSecondary
 import com.saralhome.launcher.util.AppHelper
 import com.saralhome.launcher.util.ContactHelper
+import com.saralhome.launcher.util.VoiceGuide
 
 const val PRIVATE_DNS_HOST = "dns.adguard-dns.com"
 
@@ -48,6 +50,10 @@ fun SetupTipDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        VoiceGuide.speak(context, "Welcome to Saral Home. One time setup guide.")
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -168,6 +174,21 @@ fun SetupTipDialog(
                         ) {
                             Text("Set Default", color = AccentGreen, fontSize = 13.sp)
                         }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TipCard(
+                    number = "5",
+                    title = "Voice Guide (Read Aloud)",
+                    body = "Tap VOICE ON in the top-right corner of the Home screen (or use the Voice Guide switch in Family Settings). Saral Home reads the clock, battery, fast dials, PIN keys and buttons aloud using the phone's built-in voice. No Android settings needed.\n\nTo read other apps and the whole phone aloud too, turn on TalkBack in Android Accessibility settings. Every Saral Home button is labeled for TalkBack, and Voice Guide pauses automatically while TalkBack is on."
+                ) {
+                    OutlinedButton(
+                        onClick = { AppHelper.openAccessibilitySettings(context) },
+                        border = BorderStroke(1.dp, AccentGreen)
+                    ) {
+                        Text("Phone-wide Voice (TalkBack)", color = AccentGreen, fontSize = 13.sp)
                     }
                 }
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +86,7 @@ import com.saralhome.launcher.ui.theme.TextSecondary
 import com.saralhome.launcher.util.AppHelper
 import com.saralhome.launcher.util.ContactHelper
 import com.saralhome.launcher.util.InstalledApp
+import com.saralhome.launcher.util.VoiceGuide
 import java.util.UUID
 
 @Composable
@@ -92,10 +98,12 @@ fun SettingsScreen(
     hasOverlayPermission: Boolean,
     autoReturnAfterCall: Boolean,
     isDefaultLauncher: Boolean,
+    voiceGuideEnabled: Boolean,
     onBack: () -> Unit,
     onUpdateBottomSlot: (TileSlot) -> Unit,
     onUpdateFastDials: (List<FastDialContact>) -> Unit,
     onToggleAutoReturnAfterCall: (Boolean) -> Unit,
+    onToggleVoiceGuide: (Boolean) -> Unit,
     onRequestCallAndPhonePermissions: () -> Unit,
     onRequestDefaultLauncher: () -> Unit,
     onChangePin: (String) -> Unit,
@@ -110,6 +118,10 @@ fun SettingsScreen(
     var showLauncherChooser by remember { mutableStateOf(false) }
     var showManualContactDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        VoiceGuide.speak(context, "Family Settings.")
+    }
 
     val addFastDialPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -183,6 +195,63 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            // Section 0: In-app Voice Guide (read-aloud) switch
+            SettingsSection(
+                title = "Voice Guide (Read Aloud)",
+                subtitle = "Built into Saral Home. No Android settings, no extra permissions — works offline with the phone's own voice."
+            ) {
+                Surface(
+                    color = SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (voiceGuideEnabled) "Voice Guide: ON" else "Voice Guide: OFF",
+                                color = if (voiceGuideEnabled) AccentGreen else TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Reads the Home screen, fast dials, PIN keys and buttons aloud.",
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                        Switch(
+                            checked = voiceGuideEnabled,
+                            onCheckedChange = onToggleVoiceGuide,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = AccentGreen
+                            ),
+                            modifier = Modifier.semantics {
+                                contentDescription = "Voice Guide read aloud"
+                            }
+                        )
+                    }
+                }
+                Text(
+                    text = "The same switch is on the Home screen: VOICE ON / VOICE OFF.",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+                ActionRowButton(
+                    title = "Phone-wide Voice (TalkBack)",
+                    subtitle = "To read other apps and the whole phone aloud too, open Android Accessibility settings and turn on TalkBack. Voice Guide pauses automatically while TalkBack is on.",
+                    onClick = { AppHelper.openAccessibilitySettings(context) }
+                )
+            }
+
             // Section 1: Fast Dials Contacts (Main Home Screen Card)
             SettingsSection(
                 title = "Fast Dials Contacts (${fastDials.size}/${LauncherPrefs.MAX_FAST_DIALS})",
@@ -350,7 +419,10 @@ fun SettingsScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.Black,
                                 checkedTrackColor = AccentGreen
-                            )
+                            ),
+                            modifier = Modifier.semantics {
+                                contentDescription = "Auto-return Home after call ends"
+                            }
                         )
                     }
                 }
@@ -616,7 +688,11 @@ private fun SlotPreviewCard(
         modifier = modifier
             .height(92.dp)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Edit ${slot.label} button",
+                onClick = onClick
+            )
     ) {
         Column(
             modifier = Modifier
@@ -723,7 +799,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_up),
-                    contentDescription = "Move up",
+                    contentDescription = "Move ${contact.name} up",
                     tint = if (canMoveUp) TextSecondary else TextMuted.copy(alpha = 0.35f)
                 )
             }
@@ -734,7 +810,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_down),
-                    contentDescription = "Move down",
+                    contentDescription = "Move ${contact.name} down",
                     tint = if (canMoveDown) TextSecondary else TextMuted.copy(alpha = 0.35f)
                 )
             }
@@ -744,7 +820,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = "Remove",
+                    contentDescription = "Remove ${contact.name} from fast dials",
                     tint = AccentRed
                 )
             }
@@ -766,7 +842,7 @@ private fun ActionRowButton(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
@@ -874,12 +950,16 @@ private fun EditSlotDialog(
                                 .weight(1f)
                                 .height(42.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    type = option
-                                    if (option == TileType.CONTACT && subtitle.isBlank()) {
-                                        subtitle = "TAP TO CALL"
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        type = option
+                                        if (option == TileType.CONTACT && subtitle.isBlank()) {
+                                            subtitle = "TAP TO CALL"
+                                        }
                                     }
-                                }
+                                )
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -984,7 +1064,12 @@ private fun EditSlotDialog(
                                     color = if (selected) Color.White else Color(preset.border),
                                     shape = CircleShape
                                 )
-                                .clickable { colorPreset = preset }
+                                .semantics { contentDescription = "${preset.displayName} color" }
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { colorPreset = preset }
+                                )
                         )
                     }
                 }
@@ -1137,7 +1222,11 @@ private fun AppPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { onSelect(app) }
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Select ${app.label}",
+                                    onClick = { onSelect(app) }
+                                )
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1146,13 +1235,13 @@ private fun AppPickerDialog(
                                 if (icon != null) {
                                     Image(
                                         bitmap = icon,
-                                        contentDescription = app.label,
+                                        contentDescription = null,
                                         modifier = Modifier.size(36.dp)
                                     )
                                 } else {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_apps),
-                                        contentDescription = app.label,
+                                        contentDescription = null,
                                         tint = TextSecondary,
                                         modifier = Modifier.size(32.dp)
                                     )

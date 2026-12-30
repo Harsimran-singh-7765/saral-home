@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +48,7 @@ import com.saralhome.launcher.ui.theme.SurfaceElevated
 import com.saralhome.launcher.ui.theme.TextMuted
 import com.saralhome.launcher.ui.theme.TextPrimary
 import com.saralhome.launcher.ui.theme.TextSecondary
+import com.saralhome.launcher.util.VoiceGuide
 
 @Composable
 fun PinDialog(
@@ -49,8 +58,13 @@ fun PinDialog(
     onSuccess: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var entered by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        VoiceGuide.speak(context, "Family Settings. Enter your 4 digit PIN.")
+    }
 
     fun handleDigit(digit: String) {
         if (entered.length >= 4) return
@@ -59,11 +73,15 @@ fun PinDialog(
         entered = next
         if (next.length == 4) {
             if (verifyPin(next)) {
+                VoiceGuide.speak(context, "PIN correct.")
                 onSuccess(next)
             } else {
                 errorMessage = "Wrong PIN. Please try again."
                 entered = ""
+                VoiceGuide.speak(context, "Wrong PIN. Please try again.")
             }
+        } else {
+            VoiceGuide.speak(context, "$digit. ${next.length} of 4 digits entered.")
         }
     }
 
@@ -102,6 +120,9 @@ fun PinDialog(
 
                 // 4 PIN dots
                 Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "${entered.length} of 4 PIN digits entered"
+                    },
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -133,7 +154,10 @@ fun PinDialog(
                             text = errorMessage,
                             color = AccentRed,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.semantics {
+                                liveRegion = LiveRegionMode.Assertive
+                            }
                         )
                     }
                 }
@@ -154,6 +178,11 @@ fun PinDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             row.forEach { key ->
+                                val keyDescription = when (key) {
+                                    "CANCEL" -> "Cancel"
+                                    "DEL" -> "Delete last digit"
+                                    else -> key
+                                }
                                 Surface(
                                     color = if (key.length == 1) SurfaceElevated else Color.Transparent,
                                     shape = RoundedCornerShape(14.dp),
@@ -162,12 +191,19 @@ fun PinDialog(
                                         .weight(1f)
                                         .height(58.dp)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = keyDescription
+                                        }
+                                        .clickable(role = Role.Button) {
                                             when (key) {
-                                                "CANCEL" -> onDismiss()
+                                                "CANCEL" -> {
+                                                    VoiceGuide.speak(context, "Cancelled.")
+                                                    onDismiss()
+                                                }
                                                 "DEL" -> if (entered.isNotEmpty()) {
                                                     entered = entered.dropLast(1)
                                                     errorMessage = ""
+                                                    VoiceGuide.speak(context, "Deleted.")
                                                 }
                                                 else -> handleDigit(key)
                                             }

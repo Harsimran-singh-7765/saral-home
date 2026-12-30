@@ -188,6 +188,12 @@ object AppHelper {
         }
     }
 
+    fun openAccessibilitySettings(context: Context) {
+        if (!safeStart(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+            openSystemSettings(context)
+        }
+    }
+
     fun openSystemSettings(context: Context) {
         safeStart(context, Intent(Settings.ACTION_SETTINGS))
     }
