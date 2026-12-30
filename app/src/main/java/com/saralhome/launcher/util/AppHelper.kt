@@ -120,8 +120,59 @@ object AppHelper {
     }
 
     fun openHomeSettings(context: Context) {
+        Toast.makeText(
+            context,
+            "Choose your phone's normal Home app (e.g., One UI / Pixel / System Launcher).",
+            Toast.LENGTH_LONG
+        ).show()
         if (!safeStart(context, Intent(Settings.ACTION_HOME_SETTINGS))) {
-            openSystemSettings(context)
+            if (!safeStart(context, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))) {
+                openSystemSettings(context)
+            }
+        }
+    }
+
+    fun getOtherLaunchers(context: Context): List<InstalledApp> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val selfPkg = context.packageName
+        val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+        return resolveInfos
+            .asSequence()
+            .filter { it.activityInfo.packageName != selfPkg }
+            .map {
+                InstalledApp(
+                    label = it.loadLabel(pm).toString(),
+                    packageName = it.activityInfo.packageName
+                )
+            }
+            .distinctBy { it.packageName }
+            .toList()
+    }
+
+    fun launchHomeApp(context: Context, packageName: String): Boolean {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            setPackage(packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return if (safeStart(context, intent)) {
+            true
+        } else {
+            openHomeSettings(context)
+            false
+        }
+    }
+
+    fun openExternalUrl(context: Context, url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        if (!safeStart(context, intent)) {
+            Toast.makeText(context, "Could not open browser.", Toast.LENGTH_SHORT).show()
         }
     }
 

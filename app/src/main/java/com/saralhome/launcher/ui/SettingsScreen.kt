@@ -103,9 +103,11 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val installedApps = remember { AppHelper.getInstalledApps(context) }
+    val otherLaunchers = remember { AppHelper.getOtherLaunchers(context) }
 
     var editingSlot by remember { mutableStateOf<TileSlot?>(null) }
     var showAllAppsDialog by remember { mutableStateOf(false) }
+    var showLauncherChooser by remember { mutableStateOf(false) }
     var showManualContactDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
 
@@ -425,7 +427,7 @@ fun SettingsScreen(
             // Section 5: Launcher & Safety Setup
             SettingsSection(
                 title = "Launcher & Phone Setup",
-                subtitle = "Recommended one-time settings for a distraction-free, ad-free phone."
+                subtitle = "Switch between Saral Home and your normal home screen, updates, and safety settings."
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionRowButton(
@@ -433,6 +435,39 @@ fun SettingsScreen(
                         subtitle = if (isDefaultLauncher) "Saral Home opens when Home is pressed." else "Tap to make Saral Home your launcher.",
                         accent = if (isDefaultLauncher) AccentGreen else AccentAmber,
                         onClick = onRequestDefaultLauncher
+                    )
+                    ActionRowButton(
+                        title = "Switch Back to Normal Home Screen",
+                        subtitle = "Opens Default Home App settings so you can pick your phone's original launcher.",
+                        accent = AccentRed,
+                        onClick = { AppHelper.openHomeSettings(context) }
+                    )
+                    if (otherLaunchers.isNotEmpty()) {
+                        ActionRowButton(
+                            title = "Open Normal Home (Temporarily)",
+                            subtitle = if (otherLaunchers.size == 1) {
+                                "Launch ${otherLaunchers.first().label} right now without changing default."
+                            } else {
+                                "Choose another installed launcher to open right now."
+                            },
+                            onClick = {
+                                if (otherLaunchers.size == 1) {
+                                    AppHelper.launchHomeApp(context, otherLaunchers.first().packageName)
+                                } else {
+                                    showLauncherChooser = true
+                                }
+                            }
+                        )
+                    }
+                    ActionRowButton(
+                        title = "Check for Updates (GitHub Releases)",
+                        subtitle = "Opens GitHub Releases in browser to download the latest APK (keeps Saral Home offline).",
+                        onClick = {
+                            AppHelper.openExternalUrl(
+                                context,
+                                "https://github.com/Harsimran-singh-7765/saral-home/releases"
+                            )
+                        }
                     )
                     ActionRowButton(
                         title = "Private DNS (Ad Blocking)",
@@ -490,6 +525,18 @@ fun SettingsScreen(
                 AppHelper.launchApp(context, app.packageName)
             },
             onDismiss = { showAllAppsDialog = false }
+        )
+    }
+
+    if (showLauncherChooser) {
+        AppPickerDialog(
+            title = "Choose Home Launcher",
+            apps = otherLaunchers,
+            onSelect = { launcher ->
+                showLauncherChooser = false
+                AppHelper.launchHomeApp(context, launcher.packageName)
+            },
+            onDismiss = { showLauncherChooser = false }
         )
     }
 
