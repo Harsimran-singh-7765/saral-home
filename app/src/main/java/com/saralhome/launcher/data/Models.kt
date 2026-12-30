@@ -53,9 +53,21 @@ data class FastDialContact(
     val photoPath: String = ""
 )
 
+data class EmergencyConfig(
+    val label: String = "SOS",
+    val phoneNumber: String = "112",
+    val colorPreset: TileColorPreset = TileColorPreset.RED
+)
+
 data class LauncherConfig(
     val bottomSlots: List<TileSlot>,
     val fastDials: List<FastDialContact>,
     val setupTipShown: Boolean,
-    val autoReturnAfterCall: Boolean
+    val autoReturnAfterCall: Boolean,
+    val emergency: EmergencyConfig = EmergencyConfig(),
+    val maxFastDials: Int = DEFAULT_MAX_FAST_DIALS
 )
+
+const val DEFAULT_MAX_FAST_DIALS = 5
+const val MIN_FAST_DIALS = 1
+const val MAX_FAST_DIALS_LIMIT = 8

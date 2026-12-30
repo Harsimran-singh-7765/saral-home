@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saralhome.launcher.R
 import com.saralhome.launcher.data.BuiltInIcon
+import com.saralhome.launcher.data.EmergencyConfig
 import com.saralhome.launcher.data.FastDialContact
 import com.saralhome.launcher.data.TileSlot
 import com.saralhome.launcher.data.TileType
@@ -66,6 +67,8 @@ import com.saralhome.launcher.util.rememberClockInfo
 fun HomeScreen(
     bottomSlots: List<TileSlot>,
     fastDials: List<FastDialContact>,
+    emergency: EmergencyConfig,
+    maxFastDials: Int,
     onSettingsClick: () -> Unit,
     onLaunchApp: (TileSlot) -> Unit,
     onCallNumber: (String) -> Unit
@@ -82,11 +85,11 @@ fun HomeScreen(
             .navigationBarsPadding()
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        // Subtle Settings button in top-left corner (PIN-protected)
+        // Top bar: subtle Settings button (left, PIN-protected) + small Emergency shortcut (right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Surface(
                 color = SurfaceDark,
@@ -113,6 +116,39 @@ fun HomeScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
+                }
+            }
+
+            if (emergency.phoneNumber.isNotBlank()) {
+                Surface(
+                    color = Color(emergency.colorPreset.background),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, Color(emergency.colorPreset.border)),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(
+                            onClickLabel = "Call emergency number ${emergency.phoneNumber}"
+                        ) { onCallNumber(emergency.phoneNumber) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_phone),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = emergency.label.ifBlank { "SOS" }.uppercase(),
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -146,6 +182,7 @@ fun HomeScreen(
         // HUGE full-width Fast Dials panel (easy one-tap calling)
         FastDialsPanel(
             contacts = fastDials,
+            maxContacts = maxFastDials,
             onCallNumber = onCallNumber,
             modifier = Modifier
                 .fillMaxWidth()
@@ -298,9 +335,13 @@ private fun ClockAndBatteryHeader(
 @Composable
 private fun FastDialsPanel(
     contacts: List<FastDialContact>,
+    maxContacts: Int,
     onCallNumber: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visibleContacts = remember(contacts, maxContacts) {
+        contacts.take(maxContacts.coerceAtLeast(1))
+    }
     Surface(
         color = Color(0xFF162133),
         shape = RoundedCornerShape(24.dp),
@@ -323,7 +364,7 @@ private fun FastDialsPanel(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            if (contacts.isEmpty()) {
+            if (visibleContacts.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -369,7 +410,7 @@ private fun FastDialsPanel(
                         .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    contacts.take(5).forEachIndexed { index, contact ->
+                    visibleContacts.forEachIndexed { index, contact ->
                         BigFastDialRow(
                             position = index + 1,
                             contact = contact,
