@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,14 +85,18 @@ import java.util.UUID
 
 @Composable
 fun SettingsScreen(
-    slots: List<TileSlot>,
+    bottomSlots: List<TileSlot>,
     fastDials: List<FastDialContact>,
     hasCallPermission: Boolean,
+    hasPhoneStatePermission: Boolean,
+    hasOverlayPermission: Boolean,
+    autoReturnAfterCall: Boolean,
     isDefaultLauncher: Boolean,
     onBack: () -> Unit,
-    onUpdateSlot: (TileSlot) -> Unit,
+    onUpdateBottomSlot: (TileSlot) -> Unit,
     onUpdateFastDials: (List<FastDialContact>) -> Unit,
-    onRequestCallPermission: () -> Unit,
+    onToggleAutoReturnAfterCall: (Boolean) -> Unit,
+    onRequestCallAndPhonePermissions: () -> Unit,
     onRequestDefaultLauncher: () -> Unit,
     onChangePin: (String) -> Unit,
     onShowSetupTip: () -> Unit
@@ -175,91 +181,14 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Section 1: 4 Home Screen Buttons
-            SettingsSection(
-                title = "Home Screen Buttons (2×2 Grid)",
-                subtitle = "Tap any button below to pin an app, a direct-call contact, or the Fast Dials list."
-            ) {
-                if (slots.size >= 4) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            SlotPreviewCard(
-                                slot = slots[0],
-                                onClick = { editingSlot = slots[0] },
-                                modifier = Modifier.weight(1f)
-                            )
-                            SlotPreviewCard(
-                                slot = slots[1],
-                                onClick = { editingSlot = slots[1] },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            SlotPreviewCard(
-                                slot = slots[2],
-                                onClick = { editingSlot = slots[2] },
-                                modifier = Modifier.weight(1f)
-                            )
-                            SlotPreviewCard(
-                                slot = slots[3],
-                                onClick = { editingSlot = slots[3] },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Section 2: Fast Dials Contacts
+            // Section 1: Fast Dials Contacts (Main Home Screen Card)
             SettingsSection(
                 title = "Fast Dials Contacts (${fastDials.size}/${LauncherPrefs.MAX_FAST_DIALS})",
-                subtitle = "People pinned here appear inside the Fast Dials card for one-tap calling."
+                subtitle = "Big one-tap direct-call buttons shown at the center of the home screen."
             ) {
-                if (!hasCallPermission) {
-                    Surface(
-                        color = AccentAmber.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, AccentAmber),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "Direct calling permission is off",
-                                color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Allow Phone permission so tapping a contact calls immediately instead of opening the keypad.",
-                                color = TextSecondary,
-                                fontSize = 12.sp
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = onRequestCallPermission,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AccentAmber,
-                                    contentColor = Color.Black
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Allow Direct Calling", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
                 if (fastDials.isEmpty()) {
                     Text(
-                        text = "No contacts added yet. Tap 'Pick from Contacts' to add family members.",
+                        text = "No contacts added yet. Tap 'Pick Contact' to add family members.",
                         color = TextMuted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 6.dp)
@@ -337,7 +266,136 @@ fun SettingsScreen(
                 }
             }
 
-            // Section 3: Full App Drawer (PIN-protected)
+            // Section 2: Direct Call & Auto-Return after Call
+            SettingsSection(
+                title = "Direct Call & Auto-Return",
+                subtitle = "Calls connect immediately (no keypad) and automatically return to Saral Home when the call ends."
+            ) {
+                if (!hasCallPermission || !hasPhoneStatePermission) {
+                    Surface(
+                        color = AccentAmber.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, AccentAmber),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Phone permissions needed",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "• Direct Calling: ${if (hasCallPermission) "ON ✓" else "OFF"}\n• Call-End Detection: ${if (hasPhoneStatePermission) "ON ✓" else "OFF"}",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = onRequestCallAndPhonePermissions,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentAmber,
+                                    contentColor = Color.Black
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Enable Direct Call & Auto-Return", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                } else {
+                    Text(
+                        text = "Direct Calling: ON ✓   •   Call-End Detection: ON ✓",
+                        color = AccentGreen,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                // Toggle for Auto-Return after call
+                Surface(
+                    color = SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Auto-return Home after call ends",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "No need to press Back after hanging up.",
+                                color = TextMuted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = autoReturnAfterCall,
+                            onCheckedChange = onToggleAutoReturnAfterCall,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = AccentGreen
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                ActionRowButton(
+                    title = if (hasOverlayPermission) {
+                        "Display Over Other Apps (Allowed ✓)"
+                    } else {
+                        "Allow Display Over Other Apps (Recommended)"
+                    },
+                    subtitle = if (hasOverlayPermission) {
+                        "Guaranteed auto-return to Home after a call ends."
+                    } else {
+                        "Important on Samsung / Xiaomi / Vivo / Oppo / OnePlus so Saral Home always pops back after calls."
+                    },
+                    accent = if (hasOverlayPermission) AccentGreen else AccentAmber,
+                    onClick = { ContactHelper.openOverlaySettings(context) }
+                )
+            }
+
+            // Section 3: Bottom 2 Buttons
+            SettingsSection(
+                title = "Bottom Buttons (2 Buttons)",
+                subtitle = "Tap either button to change the pinned app, speed-dial contact, label, or color."
+            ) {
+                if (bottomSlots.size >= 2) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SlotPreviewCard(
+                            slot = bottomSlots[0],
+                            onClick = { editingSlot = bottomSlots[0] },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SlotPreviewCard(
+                            slot = bottomSlots[1],
+                            onClick = { editingSlot = bottomSlots[1] },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Section 4: Full App Drawer (PIN-protected)
             SettingsSection(
                 title = "All Apps",
                 subtitle = "Open any installed app on this phone (hidden from the main home screen)."
@@ -364,7 +422,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Section 4: Launcher & Safety Setup
+            // Section 5: Launcher & Safety Setup
             SettingsSection(
                 title = "Launcher & Phone Setup",
                 subtitle = "Recommended one-time settings for a distraction-free, ad-free phone."
@@ -416,7 +474,7 @@ fun SettingsScreen(
             slot = slot,
             installedApps = installedApps,
             onSave = { updated ->
-                onUpdateSlot(updated)
+                onUpdateBottomSlot(updated)
                 editingSlot = null
             },
             onDismiss = { editingSlot = null }
@@ -501,11 +559,8 @@ private fun SlotPreviewCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val typeLabel = when (slot.type) {
-        TileType.APP -> "App"
-        TileType.CONTACT -> "Speed Dial"
-        TileType.FAST_DIALS -> "Fast Dials"
-    }
+    val typeLabel = if (slot.type == TileType.APP) "App" else "Speed Dial"
+    val positionLabel = if (slot.index == 0) "LEFT" else "RIGHT"
 
     Surface(
         color = Color(slot.colorPreset.background),
@@ -523,7 +578,7 @@ private fun SlotPreviewCard(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "SLOT ${slot.index + 1} • $typeLabel",
+                text = "$positionLabel • $typeLabel",
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
@@ -677,7 +732,8 @@ private fun ActionRowButton(
             Text(
                 text = subtitle,
                 color = TextMuted,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                lineHeight = 17.sp
             )
         }
     }
@@ -725,6 +781,8 @@ private fun EditSlotDialog(
         unfocusedLabelColor = TextMuted
     )
 
+    val titleName = if (slot.index == 0) "Edit Left Button" else "Edit Right Button"
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -745,7 +803,7 @@ private fun EditSlotDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Edit Slot ${slot.index + 1}",
+                    text = titleName,
                     color = TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -758,8 +816,7 @@ private fun EditSlotDialog(
                 ) {
                     listOf(
                         TileType.APP to "App",
-                        TileType.CONTACT to "Speed Dial",
-                        TileType.FAST_DIALS to "Fast Dials"
+                        TileType.CONTACT to "Speed Dial"
                     ).forEach { (option, title) ->
                         val selected = type == option
                         Surface(
@@ -772,10 +829,7 @@ private fun EditSlotDialog(
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable {
                                     type = option
-                                    if (option == TileType.FAST_DIALS) {
-                                        if (label.isBlank() || label == "APP") label = "FAST DIALS"
-                                        colorPreset = TileColorPreset.SLATE
-                                    } else if (option == TileType.CONTACT && subtitle.isBlank()) {
+                                    if (option == TileType.CONTACT && subtitle.isBlank()) {
                                         subtitle = "TAP TO CALL"
                                     }
                                 }
@@ -784,7 +838,7 @@ private fun EditSlotDialog(
                                 Text(
                                     text = title,
                                     color = if (selected) Color.Black else TextPrimary,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
                                 )
@@ -841,14 +895,6 @@ private fun EditSlotDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    TileType.FAST_DIALS -> {
-                        Text(
-                            text = "This tile displays your Fast Dials list (up to ${LauncherPrefs.MAX_FAST_DIALS} people). Add or reorder contacts in the Fast Dials section of Settings.",
-                            color = TextSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
-                        )
-                    }
                 }
 
                 OutlinedTextField(
@@ -860,16 +906,14 @@ private fun EditSlotDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (type != TileType.FAST_DIALS) {
-                    OutlinedTextField(
-                        value = subtitle,
-                        onValueChange = { subtitle = it },
-                        label = { Text("Small Subtitle (Optional)") },
-                        singleLine = true,
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                OutlinedTextField(
+                    value = subtitle,
+                    onValueChange = { subtitle = it },
+                    label = { Text("Small Subtitle (Optional)") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Text(
                     text = "Button Color",
@@ -925,11 +969,7 @@ private fun EditSlotDialog(
                                 return@Button
                             }
                             val finalLabel = label.trim().ifEmpty {
-                                when (type) {
-                                    TileType.FAST_DIALS -> "FAST DIALS"
-                                    TileType.CONTACT -> phoneNumber.trim()
-                                    TileType.APP -> "APP"
-                                }
+                                if (type == TileType.CONTACT) phoneNumber.trim() else "APP"
                             }
                             onSave(
                                 slot.copy(
@@ -962,7 +1002,7 @@ private fun EditSlotDialog(
 
     if (showAppPicker) {
         AppPickerDialog(
-            title = "Select App for Slot ${slot.index + 1}",
+            title = "Select App",
             apps = installedApps,
             onSelect = { app ->
                 packageName = app.packageName
@@ -980,7 +1020,7 @@ private fun guessBuiltInIcon(packageName: String): BuiltInIcon {
     val pkg = packageName.lowercase()
     return when {
         pkg.contains("dialer") || pkg.contains("telecom") -> BuiltInIcon.PHONE
-        pkg.contains("camera") -> BuiltInIcon.CAMERA
+        pkg.contains("whatsapp") -> BuiltInIcon.CHAT
         pkg.contains("youtube") -> BuiltInIcon.VIDEO
         else -> BuiltInIcon.AUTO
     }

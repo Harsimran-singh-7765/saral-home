@@ -7,8 +7,14 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- Needed only so tapping a speed-dial contact places the call directly -->
+    <!-- Direct calling so tapping a speed-dial contact places the call immediately (no dialer keypad) -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Detects when a phone call ends so Saral Home can return automatically -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
+    <!-- Optional: lets Saral Home jump back to front after a call ends even on strict OEM skins -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Lets family pick from installed launchable apps on Android 11+ -->
     <queries>
@@ -50,6 +56,15 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Listens for call-end transitions to automatically return to Saral Home -->
+        <receiver
+            android:name=".util.CallStateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

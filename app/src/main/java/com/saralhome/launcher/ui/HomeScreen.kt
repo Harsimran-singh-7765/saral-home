@@ -64,7 +64,7 @@ import com.saralhome.launcher.util.rememberClockInfo
 
 @Composable
 fun HomeScreen(
-    slots: List<TileSlot>,
+    bottomSlots: List<TileSlot>,
     fastDials: List<FastDialContact>,
     onSettingsClick: () -> Unit,
     onLaunchApp: (TileSlot) -> Unit,
@@ -72,10 +72,7 @@ fun HomeScreen(
 ) {
     val clock = rememberClockInfo().value
     val battery = rememberBatteryInfo().value
-
-    val safeSlots = remember(slots) {
-        if (slots.size >= 4) slots.take(4) else slots
-    }
+    val safeSlots = remember(bottomSlots) { bottomSlots.take(2) }
 
     Column(
         modifier = Modifier
@@ -120,12 +117,12 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Oversized Clock + Extra-Large Battery Readout
         ClockAndBatteryHeader(clock = clock, battery = battery)
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Simple Divider with Brand Title
         Row(
@@ -144,66 +141,43 @@ fun HomeScreen(
             HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle, thickness = 1.dp)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Non-scrollable 2x2 grid of four huge tiles
-        if (safeSlots.size >= 4) {
-            Column(
+        // HUGE full-width Fast Dials panel (easy one-tap calling)
+        FastDialsPanel(
+            contacts = fastDials,
+            onCallNumber = onCallNumber,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.66f)
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Bottom row: 2 huge solid buttons (default: WhatsApp + Phone)
+        if (safeSlots.size >= 2) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .weight(0.34f),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(
+                BottomTile(
+                    slot = safeSlots[0],
+                    onLaunchApp = onLaunchApp,
+                    onCallNumber = onCallNumber,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    HomeTile(
-                        slot = safeSlots[0],
-                        fastDials = fastDials,
-                        onLaunchApp = onLaunchApp,
-                        onCallNumber = onCallNumber,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-                    HomeTile(
-                        slot = safeSlots[1],
-                        fastDials = fastDials,
-                        onLaunchApp = onLaunchApp,
-                        onCallNumber = onCallNumber,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-                }
-                Row(
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                BottomTile(
+                    slot = safeSlots[1],
+                    onLaunchApp = onLaunchApp,
+                    onCallNumber = onCallNumber,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    HomeTile(
-                        slot = safeSlots[2],
-                        fastDials = fastDials,
-                        onLaunchApp = onLaunchApp,
-                        onCallNumber = onCallNumber,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-                    HomeTile(
-                        slot = safeSlots[3],
-                        fastDials = fastDials,
-                        onLaunchApp = onLaunchApp,
-                        onCallNumber = onCallNumber,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-                }
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
             }
         }
     }
@@ -262,7 +236,6 @@ private fun ClockAndBatteryHeader(
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // Simple solid high-contrast battery indicator
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -323,9 +296,183 @@ private fun ClockAndBatteryHeader(
 }
 
 @Composable
-private fun HomeTile(
+private fun FastDialsPanel(
+    contacts: List<FastDialContact>,
+    onCallNumber: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color(0xFF162133),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(2.dp, BorderSubtle),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 14.dp)
+        ) {
+            Text(
+                text = "FAST DIALS",
+                color = TextSecondary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (contacts.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(AccentGreen.copy(alpha = 0.2f))
+                            .border(2.dp, AccentGreen, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_phone),
+                            contentDescription = null,
+                            tint = AccentGreen,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "No fast dials yet",
+                        color = TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Tap Settings (PIN: 1234) → Pick Contact",
+                        color = TextMuted,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    contacts.take(5).forEachIndexed { index, contact ->
+                        BigFastDialRow(
+                            position = index + 1,
+                            contact = contact,
+                            onClick = { onCallNumber(contact.phoneNumber) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BigFastDialRow(
+    position: Int,
+    contact: FastDialContact,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val photoBitmap = remember(contact.photoPath) {
+        ContactHelper.loadSavedPhoto(contact.photoPath)
+    }
+    val initial = remember(contact.name) {
+        contact.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: position.toString()
+    }
+
+    Surface(
+        color = SurfaceElevated,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, BorderSubtle),
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = position.toString(),
+                color = TextMuted,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(24.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(AccentGreen.copy(alpha = 0.25f))
+                    .border(2.dp, AccentGreen, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photoBitmap != null) {
+                    Image(
+                        bitmap = photoBitmap,
+                        contentDescription = contact.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = initial,
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Text(
+                text = contact.name,
+                color = TextPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Icon(
+                painter = painterResource(R.drawable.ic_phone),
+                contentDescription = "Call ${contact.name}",
+                tint = AccentGreen,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomTile(
     slot: TileSlot,
-    fastDials: List<FastDialContact>,
     onLaunchApp: (TileSlot) -> Unit,
     onCallNumber: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -339,12 +486,6 @@ private fun HomeTile(
         TileType.CONTACT -> SingleContactTile(
             slot = slot,
             onClick = { onCallNumber(slot.phoneNumber) },
-            modifier = modifier
-        )
-        TileType.FAST_DIALS -> FastDialsTile(
-            slot = slot,
-            contacts = fastDials,
-            onCallNumber = onCallNumber,
             modifier = modifier
         )
     }
@@ -363,7 +504,6 @@ private fun AppTile(
     val vectorRes = when (slot.builtInIcon) {
         BuiltInIcon.PHONE -> R.drawable.ic_phone
         BuiltInIcon.CHAT -> R.drawable.ic_chat
-        BuiltInIcon.CAMERA -> R.drawable.ic_camera
         BuiltInIcon.VIDEO -> R.drawable.ic_video
         BuiltInIcon.PERSON -> R.drawable.ic_person
         BuiltInIcon.APPS -> R.drawable.ic_apps
@@ -389,7 +529,7 @@ private fun AppTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -398,13 +538,13 @@ private fun AppTile(
                     painter = painterResource(vectorRes),
                     contentDescription = slot.label,
                     tint = Color.White,
-                    modifier = Modifier.size(72.dp)
+                    modifier = Modifier.size(66.dp)
                 )
             } else if (appBitmap != null) {
                 Box(
                     modifier = Modifier
-                        .size(78.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(70.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(Color.White)
                         .padding(6.dp),
                     contentAlignment = Alignment.Center
@@ -420,28 +560,27 @@ private fun AppTile(
                     painter = painterResource(R.drawable.ic_apps),
                     contentDescription = slot.label,
                     tint = Color.White,
-                    modifier = Modifier.size(72.dp)
+                    modifier = Modifier.size(66.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = slot.label.uppercase(),
                 color = Color.White,
-                fontSize = 22.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                lineHeight = 25.sp,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
             if (slot.subtitle.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = slot.subtitle,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = Color.White.copy(alpha = 0.88f),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
@@ -479,13 +618,13 @@ private fun SingleContactTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(84.dp)
+                    .size(72.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.22f))
                     .border(3.dp, Color.White, CircleShape),
@@ -502,203 +641,42 @@ private fun SingleContactTile(
                     Text(
                         text = initial,
                         color = Color.White,
-                        fontSize = 40.sp,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = slot.label.uppercase(),
                 color = Color.White,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                lineHeight = 25.sp,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = painterResource(R.drawable.ic_phone),
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = if (slot.subtitle.isNotBlank()) slot.subtitle else "TAP TO CALL",
                     color = Color.White.copy(alpha = 0.92f),
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun FastDialsTile(
-    slot: TileSlot,
-    contacts: List<FastDialContact>,
-    onCallNumber: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bgColor = Color(slot.colorPreset.background)
-    val borderColor = Color(slot.colorPreset.border)
-
-    Surface(
-        color = bgColor,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(2.dp, borderColor),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 11.dp, vertical = 12.dp)
-        ) {
-            Text(
-                text = if (slot.label.isNotBlank()) slot.label.uppercase() else "FAST DIALS",
-                color = TextSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (contacts.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_phone),
-                        contentDescription = null,
-                        tint = TextMuted,
-                        modifier = Modifier.size(34.dp)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "No contacts yet",
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Add in Settings",
-                        color = TextMuted,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    contacts.take(5).forEachIndexed { index, contact ->
-                        FastDialRow(
-                            position = index + 1,
-                            contact = contact,
-                            onClick = { onCallNumber(contact.phoneNumber) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FastDialRow(
-    position: Int,
-    contact: FastDialContact,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val photoBitmap = remember(contact.photoPath) {
-        ContactHelper.loadSavedPhoto(contact.photoPath)
-    }
-    val initial = remember(contact.name) {
-        contact.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: position.toString()
-    }
-
-    Surface(
-        color = SurfaceElevated,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, BorderSubtle),
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(AccentGreen.copy(alpha = 0.25f))
-                    .border(1.dp, AccentGreen, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (photoBitmap != null) {
-                    Image(
-                        bitmap = photoBitmap,
-                        contentDescription = contact.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Text(
-                        text = initial,
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = contact.name,
-                color = TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                painter = painterResource(R.drawable.ic_phone),
-                contentDescription = "Call ${contact.name}",
-                tint = AccentGreen,
-                modifier = Modifier.size(16.dp)
-            )
         }
     }
 }

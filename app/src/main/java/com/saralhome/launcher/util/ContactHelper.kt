@@ -8,10 +8,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
+import com.saralhome.launcher.data.LauncherPrefs
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -35,19 +37,55 @@ object ContactHelper {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun callNumber(context: Context, rawNumber: String) {
-        val cleaned = rawNumber.trim()
-        if (cleaned.isEmpty()) {
-            Toast.makeText(context, "No phone number saved.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val uri = Uri.parse("tel:${Uri.encode(cleaned)}")
-        val action = if (hasCallPermission(context)) Intent.ACTION_CALL else Intent.ACTION_DIAL
-        val intent = Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun hasPhoneStatePermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun hasOverlayPermission(context: Context): Boolean {
+        return Settings.canDrawOverlays(context)
+    }
+
+    fun openOverlaySettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
+            AppHelper.openSystemSettings(context)
+        }
+    }
+
+    /**
+     * Places a direct call immediately using ACTION_CALL (never opens the dialer keypad).
+     * Returns true if the call was started, false if CALL_PHONE permission is missing.
+     */
+    fun placeDirectCall(context: Context, rawNumber: String): Boolean {
+        val cleaned = rawNumber.trim()
+        if (cleaned.isEmpty()) {
+            Toast.makeText(context, "No phone number saved.", Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (!hasCallPermission(context)) {
+            return false
+        }
+        return try {
+            LauncherPrefs(context).markCallStartedFromSaral()
+            val uri = Uri.parse("tel:${Uri.encode(cleaned)}")
+            val intent = Intent(Intent.ACTION_CALL, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
             Toast.makeText(context, "Unable to place call.", Toast.LENGTH_SHORT).show()
+            false
         }
     }
 

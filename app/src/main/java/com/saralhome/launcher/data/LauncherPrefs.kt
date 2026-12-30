@@ -3,7 +3,6 @@ package com.saralhome.launcher.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.MediaStore
 import com.saralhome.launcher.util.PinHasher
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,21 +28,19 @@ class LauncherPrefs(context: Context) {
     }
 
     fun loadConfig(): LauncherConfig {
-        val slots = loadSlots()
-        val fastDials = loadFastDials()
-        val setupTipShown = prefs.getBoolean(KEY_SETUP_TIP_SHOWN, false)
         return LauncherConfig(
-            slots = slots,
-            fastDials = fastDials,
-            setupTipShown = setupTipShown
+            bottomSlots = loadBottomSlots(),
+            fastDials = loadFastDials(),
+            setupTipShown = prefs.getBoolean(KEY_SETUP_TIP_SHOWN, false),
+            autoReturnAfterCall = prefs.getBoolean(KEY_AUTO_RETURN_AFTER_CALL, true)
         )
     }
 
-    fun saveSlots(slots: List<TileSlot>) {
+    fun saveBottomSlots(slots: List<TileSlot>) {
         val array = JSONArray()
-        slots.take(4).forEach { slot ->
+        slots.take(BOTTOM_SLOT_COUNT).forEachIndexed { idx, slot ->
             val obj = JSONObject().apply {
-                put("index", slot.index)
+                put("index", idx)
                 put("type", slot.type.name)
                 put("label", slot.label)
                 put("subtitle", slot.subtitle)
@@ -55,7 +52,7 @@ class LauncherPrefs(context: Context) {
             }
             array.put(obj)
         }
-        prefs.edit().putString(KEY_SLOTS, array.toString()).apply()
+        prefs.edit().putString(KEY_BOTTOM_SLOTS, array.toString()).apply()
     }
 
     fun saveFastDials(contacts: List<FastDialContact>) {
@@ -76,11 +73,48 @@ class LauncherPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_SETUP_TIP_SHOWN, true).apply()
     }
 
-    private fun loadSlots(): List<TileSlot> {
-        val raw = prefs.getString(KEY_SLOTS, null)
+    fun isAutoReturnAfterCallEnabled(): Boolean =
+        prefs.getBoolean(KEY_AUTO_RETURN_AFTER_CALL, true)
+
+    fun setAutoReturnAfterCallEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_RETURN_AFTER_CALL, enabled).apply()
+    }
+
+    fun markCallStartedFromSaral() {
+        prefs.edit()
+            .putLong(KEY_RETURN_DEADLINE_MS, System.currentTimeMillis() + RETURN_WINDOW_MS)
+            .apply()
+    }
+
+    fun shouldReturnOnIdle(): Boolean {
+        val deadline = prefs.getLong(KEY_RETURN_DEADLINE_MS, 0L)
+        return deadline > System.currentTimeMillis()
+    }
+
+    fun setCallActive(active: Boolean) {
+        prefs.edit().putBoolean(KEY_CALL_ACTIVE, active).apply()
+    }
+
+    fun wasCallActive(): Boolean = prefs.getBoolean(KEY_CALL_ACTIVE, false)
+
+    fun setLastCallState(state: String) {
+        prefs.edit().putString(KEY_LAST_CALL_STATE, state).apply()
+    }
+
+    fun getLastCallState(): String = prefs.getString(KEY_LAST_CALL_STATE, "").orEmpty()
+
+    fun clearCallTracking() {
+        prefs.edit()
+            .putBoolean(KEY_CALL_ACTIVE, false)
+            .putLong(KEY_RETURN_DEADLINE_MS, 0L)
+            .apply()
+    }
+
+    private fun loadBottomSlots(): List<TileSlot> {
+        val raw = prefs.getString(KEY_BOTTOM_SLOTS, null)
         if (raw.isNullOrBlank()) {
-            val defaults = createDefaultSlots()
-            saveSlots(defaults)
+            val defaults = createDefaultBottomSlots()
+            saveBottomSlots(defaults)
             return defaults
         }
         return try {
@@ -101,9 +135,13 @@ class LauncherPrefs(context: Context) {
                         .getOrDefault(BuiltInIcon.AUTO)
                 )
             }
-            if (parsed.size == 4) parsed.sortedBy { it.index } else createDefaultSlots()
+            if (parsed.size == BOTTOM_SLOT_COUNT) {
+                parsed.sortedBy { it.index }
+            } else {
+                createDefaultBottomSlots()
+            }
         } catch (_: Exception) {
-            createDefaultSlots()
+            createDefaultBottomSlots()
         }
     }
 
@@ -125,8 +163,25 @@ class LauncherPrefs(context: Context) {
         }
     }
 
-    private fun createDefaultSlots(): List<TileSlot> {
+    private fun createDefaultBottomSlots(): List<TileSlot> {
         val pm = appContext.packageManager
+        val whatsappPkg = firstInstalledPackage(
+            pm,
+            listOf("com.whatsapp", "com.whatsapp.w4b")
+        )
+        val messagesPkg = firstInstalledPackage(
+            pm,
+            listOf("com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms")
+        )
+
+        val leftPkg = whatsappPkg ?: messagesPkg.orEmpty()
+        val leftLabel = if (whatsappPkg != null) "WHATSAPP" else "MESSAGES"
+        val leftSubtitle = when {
+            whatsappPkg != null -> "Messages"
+            messagesPkg != null -> "Texts"
+            else -> "Set in Settings"
+        }
+
         val dialerPkg = resolveDefaultPackage(
             Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))
         ) ?: firstInstalledPackage(
@@ -138,86 +193,24 @@ class LauncherPrefs(context: Context) {
             )
         )
 
-        val whatsappPkg = firstInstalledPackage(
-            pm,
-            listOf("com.whatsapp", "com.whatsapp.w4b")
-        )
-        val youtubePkg = firstInstalledPackage(
-            pm,
-            listOf("com.google.android.youtube")
-        )
-        val messagesPkg = firstInstalledPackage(
-            pm,
-            listOf("com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms")
-        )
-
-        val slot3Pkg = whatsappPkg ?: messagesPkg ?: youtubePkg ?: ""
-        val slot3Label = when {
-            whatsappPkg != null -> "WHATSAPP"
-            messagesPkg != null -> "MESSAGES"
-            youtubePkg != null -> "YOUTUBE"
-            else -> "MESSAGES"
-        }
-        val slot3Subtitle = when {
-            whatsappPkg != null -> "Messages"
-            messagesPkg != null -> "Texts"
-            youtubePkg != null -> "Videos"
-            else -> "Set in Settings"
-        }
-        val slot3Icon = if (youtubePkg != null && whatsappPkg == null && messagesPkg == null) {
-            BuiltInIcon.VIDEO
-        } else {
-            BuiltInIcon.CHAT
-        }
-        val slot3Color = if (slot3Icon == BuiltInIcon.VIDEO) TileColorPreset.RED else TileColorPreset.GREEN
-
-        val cameraPkg = resolveDefaultPackage(
-            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-        ) ?: firstInstalledPackage(
-            pm,
-            listOf(
-                "com.google.android.GoogleCamera",
-                "com.sec.android.app.camera",
-                "com.android.camera2",
-                "com.android.camera"
-            )
-        )
-
         return listOf(
             TileSlot(
                 index = 0,
+                type = TileType.APP,
+                label = leftLabel,
+                subtitle = leftSubtitle,
+                packageName = leftPkg,
+                colorPreset = TileColorPreset.GREEN,
+                builtInIcon = BuiltInIcon.CHAT
+            ),
+            TileSlot(
+                index = 1,
                 type = TileType.APP,
                 label = "PHONE",
                 subtitle = "Recent",
                 packageName = dialerPkg.orEmpty(),
                 colorPreset = TileColorPreset.TEAL,
                 builtInIcon = BuiltInIcon.PHONE
-            ),
-            TileSlot(
-                index = 1,
-                type = TileType.FAST_DIALS,
-                label = "FAST DIALS",
-                subtitle = "Tap to call",
-                colorPreset = TileColorPreset.SLATE,
-                builtInIcon = BuiltInIcon.PERSON
-            ),
-            TileSlot(
-                index = 2,
-                type = TileType.APP,
-                label = slot3Label,
-                subtitle = slot3Subtitle,
-                packageName = slot3Pkg,
-                colorPreset = slot3Color,
-                builtInIcon = slot3Icon
-            ),
-            TileSlot(
-                index = 3,
-                type = TileType.APP,
-                label = "CAMERA",
-                subtitle = "Photos",
-                packageName = cameraPkg.orEmpty(),
-                colorPreset = TileColorPreset.BLUE,
-                builtInIcon = BuiltInIcon.CAMERA
             )
         )
     }
@@ -245,10 +238,16 @@ class LauncherPrefs(context: Context) {
     companion object {
         private const val PREFS_NAME = "saral_home_prefs"
         private const val KEY_PIN_HASH = "pin_hash"
-        private const val KEY_SLOTS = "tile_slots"
+        private const val KEY_BOTTOM_SLOTS = "bottom_slots_v2"
         private const val KEY_FAST_DIALS = "fast_dials"
         private const val KEY_SETUP_TIP_SHOWN = "setup_tip_shown"
+        private const val KEY_AUTO_RETURN_AFTER_CALL = "auto_return_after_call"
+        private const val KEY_CALL_ACTIVE = "call_active"
+        private const val KEY_LAST_CALL_STATE = "last_call_state"
+        private const val KEY_RETURN_DEADLINE_MS = "return_deadline_ms"
+        private const val RETURN_WINDOW_MS = 3L * 60L * 60L * 1000L // 3 hours safety window
         const val DEFAULT_PIN = "1234"
+        const val BOTTOM_SLOT_COUNT = 2
         const val MAX_FAST_DIALS = 5
     }
 }

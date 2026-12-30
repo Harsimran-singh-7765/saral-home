@@ -12,7 +12,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
@@ -78,16 +77,11 @@ object AppHelper {
                 return safeStart(context, launchIntent)
             }
         }
-        // Smart fallbacks for default Phone / Camera buttons
+        // Smart fallback for Phone button
         return when (fallbackIcon) {
             BuiltInIcon.PHONE -> safeStart(
                 context,
                 Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            BuiltInIcon.CAMERA -> safeStart(
-                context,
-                Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
             else -> {
                 Toast.makeText(

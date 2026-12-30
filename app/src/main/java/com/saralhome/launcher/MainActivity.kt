@@ -53,14 +53,20 @@ class MainActivity : ComponentActivity() {
                 var showPinDialog by remember { mutableStateOf(false) }
                 var showSettings by remember { mutableStateOf(false) }
                 var showSetupTip by remember { mutableStateOf(!config.setupTipShown) }
+                var pendingCallNumber by remember { mutableStateOf<String?>(null) }
+
                 var hasCallPermission by remember { mutableStateOf(ContactHelper.hasCallPermission(context)) }
+                var hasPhoneStatePermission by remember { mutableStateOf(ContactHelper.hasPhoneStatePermission(context)) }
+                var hasOverlayPermission by remember { mutableStateOf(ContactHelper.hasOverlayPermission(context)) }
                 var isDefaultLauncher by remember { mutableStateOf(AppHelper.isDefaultLauncher(context)) }
 
-                // Keep permission/default launcher flags fresh whenever returning to the app
+                // Refresh live permission states whenever returning to Saral Home
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
                             hasCallPermission = ContactHelper.hasCallPermission(context)
+                            hasPhoneStatePermission = ContactHelper.hasPhoneStatePermission(context)
+                            hasOverlayPermission = ContactHelper.hasOverlayPermission(context)
                             isDefaultLauncher = AppHelper.isDefaultLauncher(context)
                         }
                     }
@@ -68,15 +74,53 @@ class MainActivity : ComponentActivity() {
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                val callPermissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission()
-                ) { granted ->
-                    hasCallPermission = granted
-                    Toast.makeText(
-                        context,
-                        if (granted) "Direct calling enabled!" else "You can still dial with confirmation.",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                val phonePermissionsLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) { results ->
+                    val callGranted = results[Manifest.permission.CALL_PHONE]
+                        ?: ContactHelper.hasCallPermission(context)
+                    val stateGranted = results[Manifest.permission.READ_PHONE_STATE]
+                        ?: ContactHelper.hasPhoneStatePermission(context)
+                    hasCallPermission = callGranted
+                    hasPhoneStatePermission = stateGranted
+
+                    val pending = pendingCallNumber
+                    pendingCallNumber = null
+                    if (callGranted && !pending.isNullOrBlank()) {
+                        // Place the call immediately right after the user taps Allow!
+                        ContactHelper.placeDirectCall(context, pending)
+                    } else if (!callGranted && !pending.isNullOrBlank()) {
+                        Toast.makeText(
+                            context,
+                            "Please allow Phone permission in App Info to place direct calls.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        AppHelper.openAppDetails(context)
+                    } else if (callGranted && stateGranted) {
+                        Toast.makeText(context, "Direct calling & auto-return enabled!", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                fun requestPhonePermissions() {
+                    phonePermissionsLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.CALL_PHONE,
+                            Manifest.permission.READ_PHONE_STATE
+                        )
+                    )
+                }
+
+                fun handleDirectCall(number: String) {
+                    val cleaned = number.trim()
+                    if (cleaned.isEmpty()) {
+                        Toast.makeText(context, "No phone number saved.", Toast.LENGTH_SHORT).show()
+                        return
+                    }
+                    if (!ContactHelper.placeDirectCall(context, cleaned)) {
+                        // Remember the number and request CALL_PHONE + READ_PHONE_STATE right away
+                        pendingCallNumber = cleaned
+                        requestPhonePermissions()
+                    }
                 }
 
                 val defaultRoleLauncher = rememberLauncherForActivityResult(
@@ -105,40 +149,43 @@ class MainActivity : ComponentActivity() {
 
                 if (showSettings) {
                     SettingsScreen(
-                        slots = config.slots,
+                        bottomSlots = config.bottomSlots,
                         fastDials = config.fastDials,
                         hasCallPermission = hasCallPermission,
+                        hasPhoneStatePermission = hasPhoneStatePermission,
+                        hasOverlayPermission = hasOverlayPermission,
+                        autoReturnAfterCall = config.autoReturnAfterCall,
                         isDefaultLauncher = isDefaultLauncher,
                         onBack = { showSettings = false },
-                        onUpdateSlot = { updatedSlot ->
-                            val newSlots = config.slots.map {
+                        onUpdateBottomSlot = { updatedSlot ->
+                            val newSlots = config.bottomSlots.map {
                                 if (it.index == updatedSlot.index) updatedSlot else it
                             }.sortedBy { it.index }
-                            prefs.saveSlots(newSlots)
-                            config = config.copy(slots = newSlots)
+                            prefs.saveBottomSlots(newSlots)
+                            config = config.copy(bottomSlots = newSlots)
                         },
                         onUpdateFastDials = { newList ->
                             prefs.saveFastDials(newList)
                             config = config.copy(fastDials = newList)
                         },
-                        onRequestCallPermission = {
-                            callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                        onToggleAutoReturnAfterCall = { enabled ->
+                            prefs.setAutoReturnAfterCallEnabled(enabled)
+                            config = config.copy(autoReturnAfterCall = enabled)
                         },
+                        onRequestCallAndPhonePermissions = { requestPhonePermissions() },
                         onRequestDefaultLauncher = { requestDefaultLauncher() },
                         onChangePin = { newPin -> prefs.setPin(newPin) },
                         onShowSetupTip = { showSetupTip = true }
                     )
                 } else {
                     HomeScreen(
-                        slots = config.slots,
+                        bottomSlots = config.bottomSlots,
                         fastDials = config.fastDials,
                         onSettingsClick = { showPinDialog = true },
                         onLaunchApp = { slot ->
                             AppHelper.launchApp(context, slot.packageName, slot.builtInIcon)
                         },
-                        onCallNumber = { number ->
-                            ContactHelper.callNumber(context, number)
-                        }
+                        onCallNumber = { number -> handleDirectCall(number) }
                     )
                 }
 
@@ -155,6 +202,10 @@ class MainActivity : ComponentActivity() {
 
                 if (showSetupTip) {
                     SetupTipDialog(
+                        hasCallPermission = hasCallPermission,
+                        hasPhoneStatePermission = hasPhoneStatePermission,
+                        hasOverlayPermission = hasOverlayPermission,
+                        onRequestCallAndPhonePermissions = { requestPhonePermissions() },
                         onRequestDefaultLauncher = { requestDefaultLauncher() },
                         onDismiss = {
                             prefs.markSetupTipShown()

@@ -6,10 +6,9 @@ A lightweight, **100% offline, ad-free** Android launcher built in **Kotlin** wi
 
 - **Single, non-scrollable home screen**: No swipe gestures, no automatic app drawer, and long-press actions disabled so nothing moves accidentally.
 - **High-contrast, zero-clutter UI**: Solid dark background, oversized clock & date, extra-large battery percentage readout with charging indicator, and huge solid colored buttons.
-- **2×2 grid of 4 huge buttons**: Each slot can be configured as:
-  - **An App** (Phone, WhatsApp, YouTube, Camera, or any installed app)
-  - **A Single Speed-Dial Contact** (photo or bold initial + name — **one tap calls directly**)
-  - **Fast Dials List** (up to 5 pinned family contacts inside one big card — **one tap calls directly**)
+- **Big full-width Fast Dials card** (up to 5 pinned family contacts): large photos/initials, huge bold names, and one-tap **direct calling** (never opens the dialer keypad!).
+- **2 huge bottom buttons** (default: **WhatsApp** + **Phone**, camera removed — both customizable to any app or single speed-dial contact).
+- **Auto-return to Home after a call ends**: Automatically brings Saral Home back to the front as soon as a call hangs up so elderly users never have to press Back.
 - **4-digit PIN-protected Family Settings**: Default PIN is `1234` (salted SHA-256 hash stored locally). Change it inside Settings.
   - Edit any of the 4 buttons
   - Pick contacts straight from the phone's Contact Picker (photos are copied locally for offline speed)
@@ -22,7 +21,9 @@ A lightweight, **100% offline, ad-free** Android launcher built in **Kotlin** wi
 
 | Permission | Why |
 |---|---|
-| `CALL_PHONE` | Only so tapping a speed-dial contact places the call immediately (falls back to opening the dialer keypad if not granted). |
+| `CALL_PHONE` | Places speed-dial calls immediately without opening the dialer keypad. |
+| `READ_PHONE_STATE` | Detects when a call ends so Saral Home can return automatically. |
+| `SYSTEM_ALERT_WINDOW` | Optional (user-granted): guarantees auto-return to Home after a call even on strict OEM skins (Samsung, Xiaomi, Vivo, Oppo, OnePlus). |
 | `<queries>` (Launcher apps) | Lets family pick apps to pin and access the full app list inside PIN-protected Settings. |
 
 No `INTERNET`, no `READ_CONTACTS`, no location, no storage permissions required.

@@ -34,11 +34,16 @@ import com.saralhome.launcher.ui.theme.TextMuted
 import com.saralhome.launcher.ui.theme.TextPrimary
 import com.saralhome.launcher.ui.theme.TextSecondary
 import com.saralhome.launcher.util.AppHelper
+import com.saralhome.launcher.util.ContactHelper
 
 const val PRIVATE_DNS_HOST = "dns.adguard-dns.com"
 
 @Composable
 fun SetupTipDialog(
+    hasCallPermission: Boolean,
+    hasPhoneStatePermission: Boolean,
+    hasOverlayPermission: Boolean,
+    onRequestCallAndPhonePermissions: () -> Unit,
     onRequestDefaultLauncher: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -80,16 +85,50 @@ fun SetupTipDialog(
 
                 TipCard(
                     number = "1",
-                    title = "Family Settings PIN",
-                    body = "Tap the small Settings button in the top-left corner and enter default PIN 1234. Change it inside Settings so only family can edit buttons or open all apps."
-                )
+                    title = "Enable Direct Call & Auto-Return",
+                    body = "Allow Phone permissions so Fast Dial calls immediately (no dialer keypad) and automatically comes back Home as soon as the call ends."
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!hasCallPermission || !hasPhoneStatePermission) {
+                            OutlinedButton(
+                                onClick = onRequestCallAndPhonePermissions,
+                                border = BorderStroke(1.dp, AccentGreen)
+                            ) {
+                                Text("Allow Direct Call & Auto-Return", color = AccentGreen, fontSize = 13.sp)
+                            }
+                        } else {
+                            Text(
+                                text = "Direct Call & Call-End Detection: Enabled ✓",
+                                color = AccentGreen,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (!hasOverlayPermission) {
+                            OutlinedButton(
+                                onClick = { ContactHelper.openOverlaySettings(context) },
+                                border = BorderStroke(1.dp, BorderSubtle)
+                            ) {
+                                Text("Allow Display Over Apps (For Auto-Return)", color = TextPrimary, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 TipCard(
                     number = "2",
+                    title = "Family Settings PIN",
+                    body = "Tap the small Settings button in the top-left corner and enter default PIN 1234. Change it inside Settings so only family can edit contacts or open all apps."
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TipCard(
+                    number = "3",
                     title = "Ad Blocking with Private DNS",
-                    body = "For system-wide ad blocking in browsers & free apps:\nSettings → Network & internet → Private DNS → Private DNS provider hostname → enter:\n$PRIVATE_DNS_HOST"
+                    body = "Settings → Network & internet → Private DNS → Private DNS provider hostname → enter:\n$PRIVATE_DNS_HOST"
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
@@ -112,30 +151,23 @@ fun SetupTipDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 TipCard(
-                    number = "3",
-                    title = "App Pinning (Stop Accidental Exits)",
-                    body = "Turn on App Pinning / Screen Pinning so your elder stays inside the chosen app:\nSettings → Security → App pinning (or Screen pinning) → turn ON."
-                ) {
-                    OutlinedButton(
-                        onClick = { AppHelper.openSecuritySettings(context) },
-                        border = BorderStroke(1.dp, BorderSubtle)
-                    ) {
-                        Text("Open Security", color = TextPrimary, fontSize = 13.sp)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                TipCard(
                     number = "4",
-                    title = "Set as Default Home Screen",
-                    body = "Make Saral Home open whenever the Home button is pressed. You can switch back anytime inside Android Settings → Apps → Default apps."
+                    title = "App Pinning & Default Home",
+                    body = "Turn on App Pinning in Security settings to prevent accidental exits, and set Saral Home as the Default Home Screen."
                 ) {
-                    OutlinedButton(
-                        onClick = onRequestDefaultLauncher,
-                        border = BorderStroke(1.dp, AccentGreen)
-                    ) {
-                        Text("Set Default Launcher", color = AccentGreen, fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { AppHelper.openSecuritySettings(context) },
+                            border = BorderStroke(1.dp, BorderSubtle)
+                        ) {
+                            Text("App Pinning", color = TextPrimary, fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = onRequestDefaultLauncher,
+                            border = BorderStroke(1.dp, AccentGreen)
+                        ) {
+                            Text("Set Default", color = AccentGreen, fontSize = 13.sp)
+                        }
                     }
                 }
 

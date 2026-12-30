@@ -4,15 +4,13 @@ import androidx.annotation.ColorLong
 
 enum class TileType {
     APP,
-    CONTACT,
-    FAST_DIALS
+    CONTACT
 }
 
 enum class BuiltInIcon {
     AUTO,
     PHONE,
     CHAT,
-    CAMERA,
     VIDEO,
     PERSON,
     APPS
@@ -56,7 +54,8 @@ data class FastDialContact(
 )
 
 data class LauncherConfig(
-    val slots: List<TileSlot>,
+    val bottomSlots: List<TileSlot>,
     val fastDials: List<FastDialContact>,
-    val setupTipShown: Boolean
+    val setupTipShown: Boolean,
+    val autoReturnAfterCall: Boolean
 )
