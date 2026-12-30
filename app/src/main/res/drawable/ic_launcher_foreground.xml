@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple clean home icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28L26,52h8v24h14V60h12v16h14V52h8L54,28z" />
+</vector>
