@@ -182,8 +182,15 @@ fun SetupTipDialog(
                 TipCard(
                     number = "5",
                     title = "Voice Guide (Read Aloud)",
-                    body = "Tap VOICE ON in the top-right corner of the Home screen (or use the Voice Guide switch in Family Settings). Saral Home reads the clock, battery, fast dials, PIN keys and buttons aloud using the phone's built-in voice. No Android settings needed. Every button is also labeled for system TalkBack if it is ever turned on."
-                )
+                    body = "Tap VOICE ON in the top-right corner of the Home screen (or use the Voice Guide switch in Family Settings). Saral Home reads the clock, battery, fast dials, PIN keys and buttons aloud using the phone's built-in voice. No Android settings needed.\n\nTo read other apps and the whole phone aloud too, turn on TalkBack in Android Accessibility settings. Every Saral Home button is labeled for TalkBack, and Voice Guide pauses automatically while TalkBack is on."
+                ) {
+                    OutlinedButton(
+                        onClick = { AppHelper.openAccessibilitySettings(context) },
+                        border = BorderStroke(1.dp, AccentGreen)
+                    ) {
+                        Text("Phone-wide Voice (TalkBack)", color = AccentGreen, fontSize = 13.sp)
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(20.dp))
 

@@ -245,6 +245,11 @@ fun SettingsScreen(
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
+                ActionRowButton(
+                    title = "Phone-wide Voice (TalkBack)",
+                    subtitle = "To read other apps and the whole phone aloud too, open Android Accessibility settings and turn on TalkBack. Voice Guide pauses automatically while TalkBack is on.",
+                    onClick = { AppHelper.openAccessibilitySettings(context) }
+                )
             }
 
             // Section 1: Fast Dials Contacts (Main Home Screen Card)
