@@ -15,6 +15,7 @@ A lightweight, **100% offline, ad-free** Android launcher built in **Kotlin** wi
   - Open the full searchable list of all installed apps
   - Set Saral Home as the default Home Launcher
 - **Completely offline**: Zero `INTERNET` permission, zero ads, zero analytics, zero telemetry.
+- **TalkBack / screen-reader ready**: every button, fast dial, PIN key, color swatch and settings row has a spoken label and button role, and the PIN error is announced as a live region. Settings and the setup guide include a shortcut to Android's **Accessibility → TalkBack** screen so family can turn the screen reader on or off.
 - **One-time setup tip**: Guides family through enabling Android **Private DNS** (`dns.adguard-dns.com`) for ad blocking and **App Pinning / Screen Pinning** to prevent accidental exits.
 
 ## Permissions Used

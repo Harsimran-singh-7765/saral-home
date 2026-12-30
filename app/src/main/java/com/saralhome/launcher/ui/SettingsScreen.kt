@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -350,7 +354,10 @@ fun SettingsScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.Black,
                                 checkedTrackColor = AccentGreen
-                            )
+                            ),
+                            modifier = Modifier.semantics {
+                                contentDescription = "Auto-return Home after call ends"
+                            }
                         )
                     }
                 }
@@ -488,6 +495,11 @@ fun SettingsScreen(
                         onClick = { AppHelper.openSystemSettings(context) }
                     )
                     ActionRowButton(
+                        title = "Screen Reader (TalkBack)",
+                        subtitle = "Opens Android Accessibility settings to turn TalkBack on or off. Every button in Saral Home is labeled for TalkBack.",
+                        onClick = { AppHelper.openAccessibilitySettings(context) }
+                    )
+                    ActionRowButton(
                         title = "Change 4-Digit PIN",
                         subtitle = "Update the PIN used to open Family Settings.",
                         onClick = { showChangePinDialog = true }
@@ -616,7 +628,11 @@ private fun SlotPreviewCard(
         modifier = modifier
             .height(92.dp)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Edit ${slot.label} button",
+                onClick = onClick
+            )
     ) {
         Column(
             modifier = Modifier
@@ -723,7 +739,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_up),
-                    contentDescription = "Move up",
+                    contentDescription = "Move ${contact.name} up",
                     tint = if (canMoveUp) TextSecondary else TextMuted.copy(alpha = 0.35f)
                 )
             }
@@ -734,7 +750,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_down),
-                    contentDescription = "Move down",
+                    contentDescription = "Move ${contact.name} down",
                     tint = if (canMoveDown) TextSecondary else TextMuted.copy(alpha = 0.35f)
                 )
             }
@@ -744,7 +760,7 @@ private fun FastDialManageRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = "Remove",
+                    contentDescription = "Remove ${contact.name} from fast dials",
                     tint = AccentRed
                 )
             }
@@ -766,7 +782,7 @@ private fun ActionRowButton(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
@@ -874,12 +890,16 @@ private fun EditSlotDialog(
                                 .weight(1f)
                                 .height(42.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    type = option
-                                    if (option == TileType.CONTACT && subtitle.isBlank()) {
-                                        subtitle = "TAP TO CALL"
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        type = option
+                                        if (option == TileType.CONTACT && subtitle.isBlank()) {
+                                            subtitle = "TAP TO CALL"
+                                        }
                                     }
-                                }
+                                )
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -984,7 +1004,12 @@ private fun EditSlotDialog(
                                     color = if (selected) Color.White else Color(preset.border),
                                     shape = CircleShape
                                 )
-                                .clickable { colorPreset = preset }
+                                .semantics { contentDescription = "${preset.displayName} color" }
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { colorPreset = preset }
+                                )
                         )
                     }
                 }
@@ -1137,7 +1162,11 @@ private fun AppPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { onSelect(app) }
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Select ${app.label}",
+                                    onClick = { onSelect(app) }
+                                )
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1146,13 +1175,13 @@ private fun AppPickerDialog(
                                 if (icon != null) {
                                     Image(
                                         bitmap = icon,
-                                        contentDescription = app.label,
+                                        contentDescription = null,
                                         modifier = Modifier.size(36.dp)
                                     )
                                 } else {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_apps),
-                                        contentDescription = app.label,
+                                        contentDescription = null,
                                         tint = TextSecondary,
                                         modifier = Modifier.size(32.dp)
                                     )

@@ -26,6 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -102,6 +108,9 @@ fun PinDialog(
 
                 // 4 PIN dots
                 Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "${entered.length} of 4 PIN digits entered"
+                    },
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -133,7 +142,10 @@ fun PinDialog(
                             text = errorMessage,
                             color = AccentRed,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.semantics {
+                                liveRegion = LiveRegionMode.Assertive
+                            }
                         )
                     }
                 }
@@ -154,6 +166,11 @@ fun PinDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             row.forEach { key ->
+                                val keyDescription = when (key) {
+                                    "CANCEL" -> "Cancel"
+                                    "DEL" -> "Delete last digit"
+                                    else -> key
+                                }
                                 Surface(
                                     color = if (key.length == 1) SurfaceElevated else Color.Transparent,
                                     shape = RoundedCornerShape(14.dp),
@@ -162,7 +179,10 @@ fun PinDialog(
                                         .weight(1f)
                                         .height(58.dp)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = keyDescription
+                                        }
+                                        .clickable(role = Role.Button) {
                                             when (key) {
                                                 "CANCEL" -> onDismiss()
                                                 "DEL" -> if (entered.isNotEmpty()) {

@@ -171,6 +171,21 @@ fun SetupTipDialog(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TipCard(
+                    number = "5",
+                    title = "TalkBack Screen Reader",
+                    body = "Saral Home labels every button, fast dial, PIN key and settings row for TalkBack. Turn TalkBack on in Android Settings → Accessibility → TalkBack to hear each screen and action read aloud."
+                ) {
+                    OutlinedButton(
+                        onClick = { AppHelper.openAccessibilitySettings(context) },
+                        border = BorderStroke(1.dp, AccentGreen)
+                    ) {
+                        Text("Open Accessibility Settings", color = AccentGreen, fontSize = 13.sp)
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Button(

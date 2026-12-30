@@ -34,6 +34,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -94,7 +99,11 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onSettingsClick)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Open Family Settings, PIN required",
+                        onClick = onSettingsClick
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -102,7 +111,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = "Settings",
+                        contentDescription = null,
                         tint = TextSecondary,
                         modifier = Modifier.size(15.dp)
                     )
@@ -195,12 +204,25 @@ private fun ClockAndBatteryHeader(
         else -> AccentGreen
     }
 
+    val clockDescription = listOf(clock.timeText, clock.amPmText, clock.dateText)
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    val batteryDescription = if (battery.isCharging) {
+        "Battery ${battery.percent} percent, charging"
+    } else {
+        "Battery ${battery.percent} percent"
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clearAndSetSemantics { contentDescription = clockDescription }
+        ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = clock.timeText,
@@ -235,7 +257,10 @@ private fun ClockAndBatteryHeader(
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = batteryDescription },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -318,7 +343,9 @@ private fun FastDialsPanel(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(horizontal = 6.dp)
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -405,7 +432,10 @@ private fun BigFastDialRow(
         border = BorderStroke(1.5.dp, BorderSubtle),
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Fast dial $position, call ${contact.name}"
+            }
+            .clickable(role = Role.Button, onClickLabel = "Call ${contact.name}", onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -432,7 +462,7 @@ private fun BigFastDialRow(
                 if (photoBitmap != null) {
                     Image(
                         bitmap = photoBitmap,
-                        contentDescription = contact.name,
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -462,7 +492,7 @@ private fun BigFastDialRow(
 
             Icon(
                 painter = painterResource(R.drawable.ic_phone),
-                contentDescription = "Call ${contact.name}",
+                contentDescription = null,
                 tint = AccentGreen,
                 modifier = Modifier.size(30.dp)
             )
@@ -524,7 +554,11 @@ private fun AppTile(
         border = BorderStroke(2.dp, borderColor),
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Open ${slot.label}",
+                onClick = onClick
+            )
     ) {
         Column(
             modifier = Modifier
@@ -536,7 +570,7 @@ private fun AppTile(
             if (vectorRes != null) {
                 Icon(
                     painter = painterResource(vectorRes),
-                    contentDescription = slot.label,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(66.dp)
                 )
@@ -551,14 +585,14 @@ private fun AppTile(
                 ) {
                     Image(
                         bitmap = appBitmap,
-                        contentDescription = slot.label,
+                        contentDescription = null,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
             } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_apps),
-                    contentDescription = slot.label,
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(66.dp)
                 )
@@ -613,7 +647,11 @@ private fun SingleContactTile(
         border = BorderStroke(2.dp, borderColor),
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Call ${slot.label}",
+                onClick = onClick
+            )
     ) {
         Column(
             modifier = Modifier
@@ -633,7 +671,7 @@ private fun SingleContactTile(
                 if (photoBitmap != null) {
                     Image(
                         bitmap = photoBitmap,
-                        contentDescription = slot.label,
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
