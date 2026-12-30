@@ -44,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +86,7 @@ import com.saralhome.launcher.ui.theme.TextSecondary
 import com.saralhome.launcher.util.AppHelper
 import com.saralhome.launcher.util.ContactHelper
 import com.saralhome.launcher.util.InstalledApp
+import com.saralhome.launcher.util.VoiceGuide
 import java.util.UUID
 
 @Composable
@@ -96,10 +98,12 @@ fun SettingsScreen(
     hasOverlayPermission: Boolean,
     autoReturnAfterCall: Boolean,
     isDefaultLauncher: Boolean,
+    voiceGuideEnabled: Boolean,
     onBack: () -> Unit,
     onUpdateBottomSlot: (TileSlot) -> Unit,
     onUpdateFastDials: (List<FastDialContact>) -> Unit,
     onToggleAutoReturnAfterCall: (Boolean) -> Unit,
+    onToggleVoiceGuide: (Boolean) -> Unit,
     onRequestCallAndPhonePermissions: () -> Unit,
     onRequestDefaultLauncher: () -> Unit,
     onChangePin: (String) -> Unit,
@@ -114,6 +118,10 @@ fun SettingsScreen(
     var showLauncherChooser by remember { mutableStateOf(false) }
     var showManualContactDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        VoiceGuide.speak(context, "Family Settings.")
+    }
 
     val addFastDialPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -187,6 +195,58 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            // Section 0: In-app Voice Guide (read-aloud) switch
+            SettingsSection(
+                title = "Voice Guide (Read Aloud)",
+                subtitle = "Built into Saral Home. No Android settings, no extra permissions — works offline with the phone's own voice."
+            ) {
+                Surface(
+                    color = SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (voiceGuideEnabled) "Voice Guide: ON" else "Voice Guide: OFF",
+                                color = if (voiceGuideEnabled) AccentGreen else TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Reads the Home screen, fast dials, PIN keys and buttons aloud.",
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                        Switch(
+                            checked = voiceGuideEnabled,
+                            onCheckedChange = onToggleVoiceGuide,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.Black,
+                                checkedTrackColor = AccentGreen
+                            ),
+                            modifier = Modifier.semantics {
+                                contentDescription = "Voice Guide read aloud"
+                            }
+                        )
+                    }
+                }
+                Text(
+                    text = "The same switch is on the Home screen: VOICE ON / VOICE OFF.",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
+
             // Section 1: Fast Dials Contacts (Main Home Screen Card)
             SettingsSection(
                 title = "Fast Dials Contacts (${fastDials.size}/${LauncherPrefs.MAX_FAST_DIALS})",
@@ -493,11 +553,6 @@ fun SettingsScreen(
                         title = "Open Android Settings",
                         subtitle = "Wi-Fi, Display, Volume, Apps, and more.",
                         onClick = { AppHelper.openSystemSettings(context) }
-                    )
-                    ActionRowButton(
-                        title = "Screen Reader (TalkBack)",
-                        subtitle = "Opens Android Accessibility settings to turn TalkBack on or off. Every button in Saral Home is labeled for TalkBack.",
-                        onClick = { AppHelper.openAccessibilitySettings(context) }
                     )
                     ActionRowButton(
                         title = "Change 4-Digit PIN",

@@ -57,5 +57,6 @@ data class LauncherConfig(
     val bottomSlots: List<TileSlot>,
     val fastDials: List<FastDialContact>,
     val setupTipShown: Boolean,
-    val autoReturnAfterCall: Boolean
+    val autoReturnAfterCall: Boolean,
+    val voiceGuideEnabled: Boolean = false
 )

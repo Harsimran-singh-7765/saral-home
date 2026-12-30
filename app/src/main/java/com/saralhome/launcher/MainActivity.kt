@@ -29,10 +29,18 @@ import com.saralhome.launcher.ui.theme.BgDark
 import com.saralhome.launcher.ui.theme.SaralHomeTheme
 import com.saralhome.launcher.util.AppHelper
 import com.saralhome.launcher.util.ContactHelper
+import com.saralhome.launcher.util.VoiceGuide
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var prefs: LauncherPrefs
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) {
+            VoiceGuide.stop()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,13 +121,31 @@ class MainActivity : ComponentActivity() {
                 fun handleDirectCall(number: String) {
                     val cleaned = number.trim()
                     if (cleaned.isEmpty()) {
+                        VoiceGuide.speak(context, "No phone number saved.")
                         Toast.makeText(context, "No phone number saved.", Toast.LENGTH_SHORT).show()
                         return
                     }
                     if (!ContactHelper.placeDirectCall(context, cleaned)) {
                         // Remember the number and request CALL_PHONE + READ_PHONE_STATE right away
                         pendingCallNumber = cleaned
+                        VoiceGuide.speak(context, "Phone permission is needed to call. Please allow it.")
                         requestPhonePermissions()
+                    }
+                }
+
+                fun setVoiceGuide(enabled: Boolean) {
+                    if (enabled == config.voiceGuideEnabled) return
+                    if (enabled) {
+                        prefs.setVoiceGuideEnabled(true)
+                        config = config.copy(voiceGuideEnabled = true)
+                        VoiceGuide.speak(
+                            context,
+                            "Voice guide on. Tap any button and I will read it aloud."
+                        )
+                    } else {
+                        VoiceGuide.speakForce(context, "Voice guide off.")
+                        prefs.setVoiceGuideEnabled(false)
+                        config = config.copy(voiceGuideEnabled = false)
                     }
                 }
 
@@ -156,6 +182,7 @@ class MainActivity : ComponentActivity() {
                         hasOverlayPermission = hasOverlayPermission,
                         autoReturnAfterCall = config.autoReturnAfterCall,
                         isDefaultLauncher = isDefaultLauncher,
+                        voiceGuideEnabled = config.voiceGuideEnabled,
                         onBack = { showSettings = false },
                         onUpdateBottomSlot = { updatedSlot ->
                             val newSlots = config.bottomSlots.map {
@@ -163,26 +190,41 @@ class MainActivity : ComponentActivity() {
                             }.sortedBy { it.index }
                             prefs.saveBottomSlots(newSlots)
                             config = config.copy(bottomSlots = newSlots)
+                            VoiceGuide.speak(context, "Saved.")
                         },
                         onUpdateFastDials = { newList ->
                             prefs.saveFastDials(newList)
                             config = config.copy(fastDials = newList)
+                            VoiceGuide.speak(context, "Saved.")
                         },
                         onToggleAutoReturnAfterCall = { enabled ->
                             prefs.setAutoReturnAfterCallEnabled(enabled)
                             config = config.copy(autoReturnAfterCall = enabled)
+                            VoiceGuide.speak(
+                                context,
+                                if (enabled) "Auto return after call, on." else "Auto return after call, off."
+                            )
                         },
+                        onToggleVoiceGuide = { enabled -> setVoiceGuide(enabled) },
                         onRequestCallAndPhonePermissions = { requestPhonePermissions() },
                         onRequestDefaultLauncher = { requestDefaultLauncher() },
-                        onChangePin = { newPin -> prefs.setPin(newPin) },
+                        onChangePin = { newPin ->
+                            prefs.setPin(newPin)
+                            VoiceGuide.speak(context, "PIN updated.")
+                        },
                         onShowSetupTip = { showSetupTip = true }
                     )
                 } else {
                     HomeScreen(
                         bottomSlots = config.bottomSlots,
                         fastDials = config.fastDials,
+                        voiceGuideEnabled = config.voiceGuideEnabled,
+                        isDefaultLauncher = isDefaultLauncher,
                         onSettingsClick = { showPinDialog = true },
+                        onToggleVoiceGuide = { enabled -> setVoiceGuide(enabled) },
+                        onRequestDefaultLauncher = { requestDefaultLauncher() },
                         onLaunchApp = { slot ->
+                            VoiceGuide.speak(context, "Opening ${slot.label}.")
                             AppHelper.launchApp(context, slot.packageName, slot.builtInIcon)
                         },
                         onCallNumber = { number -> handleDirectCall(number) }

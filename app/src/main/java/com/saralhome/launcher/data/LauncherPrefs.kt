@@ -32,7 +32,8 @@ class LauncherPrefs(context: Context) {
             bottomSlots = loadBottomSlots(),
             fastDials = loadFastDials(),
             setupTipShown = prefs.getBoolean(KEY_SETUP_TIP_SHOWN, false),
-            autoReturnAfterCall = prefs.getBoolean(KEY_AUTO_RETURN_AFTER_CALL, true)
+            autoReturnAfterCall = prefs.getBoolean(KEY_AUTO_RETURN_AFTER_CALL, true),
+            voiceGuideEnabled = isVoiceGuideEnabled()
         )
     }
 
@@ -78,6 +79,13 @@ class LauncherPrefs(context: Context) {
 
     fun setAutoReturnAfterCallEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_RETURN_AFTER_CALL, enabled).apply()
+    }
+
+    fun isVoiceGuideEnabled(): Boolean =
+        prefs.getBoolean(KEY_VOICE_GUIDE_ENABLED, false)
+
+    fun setVoiceGuideEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_VOICE_GUIDE_ENABLED, enabled).apply()
     }
 
     fun markCallStartedFromSaral() {
@@ -242,6 +250,7 @@ class LauncherPrefs(context: Context) {
         private const val KEY_FAST_DIALS = "fast_dials"
         private const val KEY_SETUP_TIP_SHOWN = "setup_tip_shown"
         private const val KEY_AUTO_RETURN_AFTER_CALL = "auto_return_after_call"
+        private const val KEY_VOICE_GUIDE_ENABLED = "voice_guide_enabled"
         private const val KEY_CALL_ACTIVE = "call_active"
         private const val KEY_LAST_CALL_STATE = "last_call_state"
         private const val KEY_RETURN_DEADLINE_MS = "return_deadline_ms"
